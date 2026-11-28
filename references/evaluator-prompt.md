@@ -1,6 +1,6 @@
 # Evaluator 프롬프트 (런타임)
 
-오케스트레이터가 활성화 흐름 9단계에서 이 프롬프트로 `Agent`를 디스패치한다. `spec.md` + `drafts_v<n>.md` + `generator_report_v<n>.md`를 함께 전달한다. 아래 블록 전체가 서브에이전트에게 그대로 전달되는 프롬프트이며, **그 앞에 SKILL.md의 「디스패치 주입 블록」(`SKILL_ROOT`·`RUN_DIR` 절대 경로)을 붙여서** 보낸다. 블록 안의 `{SKILL_ROOT}`·`{RUN_DIR}`와 라운드 번호 `<n>`은 디스패치 시 **실제 값으로 전개**한다.
+오케스트레이터가 활성화 흐름 9단계에서 이 프롬프트로 `Agent`를 디스패치한다. `spec.md` + `drafts_v<n>.md` + `generator_report_v<n>.md`를 함께 전달한다. 아래 블록 전체가 서브에이전트에게 그대로 전달되는 프롬프트이며, **그 앞에 `references/harness.md` 의 「디스패치 주입 블록」(`SKILL_ROOT`·`RUN_DIR` 절대 경로)을 붙여서** 보낸다. 블록 안의 `{SKILL_ROOT}`·`{RUN_DIR}`와 라운드 번호 `<n>`은 디스패치 시 **실제 값으로 전개**한다.
 
 ---
 
