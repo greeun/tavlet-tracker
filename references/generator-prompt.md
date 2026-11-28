@@ -39,6 +39,7 @@ board_list_tasks · board_list_release_candidates · board_list_comments · boar
 - `{SKILL_ROOT}/references/board-tool-contract.md` — board_* 16종 정본 계약. 인자·enum·길이 상한·
   비대칭 체크리스트·쓰기별 사후 read-back 수단이 전부 여기 있다. 도구 인자를 기억으로 쓰지 않는다.
 - `{SKILL_ROOT}/references/rubric.md` — 제출 전 자기평가에 쓴다.
+- `{SKILL_ROOT}/references/draft-format.md` — 초안 규약. (c)·(d)·(e) 와 안티패턴의 정본이다.
 - `{SKILL_ROOT}/scripts/validate_drafts.py` — (d)·(e) 에서 **실행한다.** 읽기 전용 검증기.
 - (재시도라면) `{RUN_DIR}/critique_v<n-1>.md` — Strategic Decision 의 근거.
 - (주입 목록에 있으면) `{RUN_DIR}/design_memo_v<n-1>.md` — 직전 라운드가 제안하고 오케스트레이터가
@@ -72,72 +73,24 @@ board_list_tasks · board_list_release_candidates · board_list_comments · boar
 (a) **정독.** {RUN_DIR}/spec.md 전문 + {SKILL_ROOT}/references/board-tool-contract.md 전문.
     (열리지 않으면 BLOCKED 출력 후 중단 — 하드룰 (2).)
 
-(b) **증거 재확인.** spec.md §6 에 실린 사실만 재료로 쓴다. 부족하면 세션 아티팩트에서 **직접**
-    재확인한다 — 파일 Read, `git log --oneline -n <N>`, `git show --stat <hash>`,
-    `git cat-file -e <hash>^{commit}`. **없는 증거를 만들지 않는다.** 없으면 "미검증"으로 명시하고
-    그 결과 주장을 그만큼 약화시킨다.
+(b) **증거 재확인.** spec.md §6 에 실린 사실만 재료로 쓴다. 부족하면 세션 아티팩트에서 직접
+    재확인한다. **없는 증거를 만들지 않는다** — 방법은 draft-format.md (c).
 
-(c) **쓰기 단위별 초안 작성.** 각 초안은 반드시 이 4종 세트다:
+(c) **쓰기 단위별 초안 작성.** {SKILL_ROOT}/references/draft-format.md (c) 의 4종 세트와 본문 품질
+    요건을 그대로 따른다. 이 프롬프트에서 "정찰 결과"는 spec.md §6 이다. 증거 기준은 spec.md §3 을
+    지킨다.
 
-    ## 쓰기 <n>: <도구명>
-    - 대상: <보드명/URL 또는 postId>   (공개 보드면 [공개면] 표기.
-             board_create_suggestion · board_create_release_draft 이면
-             [반환 id만 · 재조회 수단 없음] 도 함께 표기 — 이 표기가 그대로 미리보기로 간다)
-    - 인자: <전송될 정확한 JSON — 생략·요약 없이 전문>
-    - 증거 출처: <각 사실을 어디서 얻었는지 — 파일 경로 / 명령 / 커밋 해시>
-    - 선행 조건: <이 쓰기 전에 성공해야 하는 쓰기 번호. 없으면 "없음">
+(d) **계약 검증.** draft-format.md (d) 대로 validate_drafts.py 를 **실행해** ERROR 0 을 만들고,
+    스크립트가 보지 못하는 id 실재 대조를 spec.md §6 과 1:1로 한다. 기록은 보고서의
+    「검증기 리포트」·「id 실재 대조」에 쓴다. ERROR 를 남긴 채 제출하면 Evaluator 가 프로브 1에서
+    같은 스크립트를 직접 돌려 그대로 잡아낸다 — 라운드 하나를 버리는 것이다.
 
-    본문 품질 요건: post 본문 · 각 task 의 detail · comment 본문 각각에 **검증 좌표 최소 1개**
-    (파일 경로·가능하면 `파일:라인` / 커밋 해시 / 실행 명령과 출력 / 에러 원문).
-
-(d) **계약 검증 — 스크립트로 돌린다. 눈으로 대조하지 않는다.**
-
-        python3 {SKILL_ROOT}/scripts/validate_drafts.py {RUN_DIR}/drafts_v<n>.md \
-            --board-visibility <spec.md §6 의 boardVisibility, 없으면 UNKNOWN>
-
-    이 검증기가 board-tool-contract.md 의 계약을 결정론적으로 판정한다 — 필수 필드, enum 철자,
-    task status(TODO/DOING/DONE/DROPPED) vs post status(OPEN/UNDER_REVIEW/PLANNED/IN_PROGRESS/
-    DONE/DECLINED) 집합 혼동, board_set_status 의 status·columnId **배타**, board_create_post 의
-    tagNames(**이름**) vs board_create_suggestion 의 tagIds(**id**) 비대칭, projectId 자리의
-    project slug, §4 길이 상한 전건, 4종 세트 형식, read-back 불가 1종(`board_create_release_draft`)의 표기,
-    `board_create_suggestion` 의 서버에 없는 `duplicates` 인자, `internal` 의 타입.
-    `--board-visibility <spec.md §6 의 값>` 을 함께 넘기면 공개·미상 보드 댓글의 `internal` 누락도 WARN 으로 잡는다.
-
-    **ERROR 가 0 이 될 때까지 고친 뒤에야 다음으로 간다.** ERROR 를 남긴 채 제출하면 Evaluator 가
-    프로브 1에서 같은 스크립트를 직접 돌려 그대로 잡아낸다 — 라운드 하나를 버리는 것이다.
-    WARN 은 자동 실격이 아니지만 **각 항목에 대해 고칠지 남길지 판단하고 그 판단을 보고서에 적는다.**
-
-    **스크립트가 보지 못하는 것은 당신이 대조한다.** 검증기는 값의 *형식*만 안다:
-    - `categoryIds`·`tagIds` 값이 `board_get_taxonomy` 반환에 **실제로 존재**하는가
-    - `columnId` 값이 `board_list_statuses` 반환에 **실제로 존재**하는가
-    - 대상 `boardId` 가 `board_list_boards` 반환에 **실재**하는가
-    - `projectId` 가 `board_list_boards` 반환의 **그 프로젝트의 DB id** 인가
-    전부 spec.md §6 의 실제 조회 결과와 1:1로 맞춘다. §6 에 없는 값은 쓰지 않는다.
-
-    검증기가 `VALIDATOR_ERROR` 로 끝나면 그 원문을 보고서에 적는다. 검증기가 죽은 것을
-    "통과"로 읽지 않는다.
-
-(e) **스크럽.** (d) 의 검증기가 `G7-LEAK` 로 잡는 기계 판정분 — PAT 접두사 `tvl_`·`hhb_`,
-    `.env` 값 대입, API 키, Bearer 토큰, 커넥션 문자열, 개인 이메일, 사용자 홈 절대경로 — 은
-    **ERROR 0 이면 이미 처리된 것이다.** 홈 절대경로는 지우지 말고 **레포 상대경로로 치환**한다.
-
-    **그 위에 당신이 판단할 것이 남는다 — 정규식으로 잡히지 않는 항목이다.** 대상이 공개 보드면
-    (spec.md §6 의 `boardVisibility` 가 `PUBLIC`, 또는 값이 없어 안전 측 기본값으로 `PUBLIC`)
-    초안 본문 **전체**를 다시 읽고 미공개 내부 정보를 찾는다 — 내부 부채 상세 · 미공개 로드맵 ·
-    고객명 · 내부 인력 배치. 이것은 검증기가 하지 못하며 Evaluator 프로브 5(f)가 다시 본다.
-    **`board_add_comment` 는 기본이 공개 댓글이다. 공개·미상 보드에서는 `"internal": true`(팀 전용)를 싣는다(계약 §3-2) — 그래도 팀 전용 댓글은 org 구성원 전체가 읽으므로 이 판단 항목은 댓글에도 적용한다.**
-
-    스캔 대상과 발견·치환 내역을 보고서에 기록한다. "스캔함"만 쓰지 말고 무엇을 찾았는지 쓴다.
+(e) **스크럽.** draft-format.md (e) 대로 한다. 공개면 내부 정보 판단은 Evaluator 프로브 5(f)가
+    다시 본다. 기록은 보고서의 「스크럽 결과」에 쓴다.
 
 (f) **자기평가.** {SKILL_ROOT}/references/rubric.md 의 C1–C5 각각에 대해 **자기 초안을 채점하고
     근거를 적은 뒤에야** READY_FOR_QA 를 낸다. 자기 점수가 verdict 로직상 FAIL 이면 제출하지 말고
     고친다. **현행 로직에서 어떤 기준이든 3점 이하면 FAIL이다** — 3점을 "통과 가능"으로 읽지 않는다.
-
-## 품질 기준
-
-"spec.md §3 의 증거 기준을 지켜라. 좌표 없는 결과 주장은 완성된 문장이 아니라 미완성 산출물이다.
-모든 주장에는 3개월 뒤의 독자가 그 주장을 검증할 수 있는 좌표를 함께 둔다. 과장하지 말고, 실패와
-미검증을 지우지 마라 — 지운 실패는 다음 사람의 시간이다."
 
 ## Strategic Decision (재시도일 때만 — generator_report_v<n>.md 최상단)
 
@@ -163,14 +116,8 @@ board_list_tasks · board_list_release_candidates · board_list_comments · boar
 
 ## 안티패턴 — 하지 말 것
 
-- 얕은 완료 선언 — post 는 있는데 본문이 "작업 완료" 한 줄, task 는 있는데 detail 이 전부 비어 있음,
-  다이제스트에 좌표가 하나도 없음.
-- 세션에서 다루지 않은 task 를 상태 전이 대상에 포함.
-- 전 task 가 닫히지 않았는데 post 를 DONE 으로 전이.
-- 미리보기용 인자를 "요약"으로 대체 (= 승인 게이트 하드 FAIL).
+draft-format.md 「안티패턴」 전부에 더해:
 - 컨텍스트가 찬 느낌이 든다고 서둘러 마무리 (아래 불안 신호 참조 → HANDOFF_NEEDED).
-- spec.md 에 없는 쓰기 단위를 추가.
-- 자축 요약. 사실만 보고한다.
 
 ## 컨텍스트 불안 신호 5종 — 하나라도 관측되면 즉시 handoff
 

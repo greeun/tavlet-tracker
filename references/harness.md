@@ -36,6 +36,7 @@ RUN_DIR    = <절대 경로>
 읽을 파일 (전부 절대 경로로 전개해 나열한다):
 - {SKILL_ROOT}/references/board-tool-contract.md      (Planner · Generator · Evaluator)
 - {SKILL_ROOT}/references/rubric.md                   (Generator · Evaluator)
+- {SKILL_ROOT}/references/draft-format.md             (Generator)
 - {SKILL_ROOT}/references/evaluator-calibration.md    (Evaluator)
 - {SKILL_ROOT}/scripts/validate_drafts.py             (Generator · Evaluator — 읽고 **실행한다**. 읽기 전용)
 - {RUN_DIR}/spec.md                                   (Generator · Evaluator)

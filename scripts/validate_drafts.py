@@ -61,7 +61,7 @@ LIMITS = {
 }
 
 # ---------------------------------------------------------------- 스크럽 패턴
-# 근거: G7 · generator-prompt (e) · evaluator 누출 프로브
+# 근거: G7 · draft-format (e) · evaluator 누출 프로브
 SECRET_PATTERNS = [
     (r"\btvl_[A-Za-z0-9_\-]{8,}", "tavlet PAT (tvl_ 접두사)"),
     (r"\bhhb_[A-Za-z0-9_\-]{8,}", "레거시 PAT (hhb_ 접두사)"),
@@ -406,7 +406,7 @@ def validate(path, visibility=None):
     if not blocks:
         findings.append(Finding("ERROR", str(path), "PARSE",
                                 "`## 쓰기 <n>: <도구명>` 헤더를 하나도 찾지 못했다 — "
-                                "generator-prompt.md (c) 의 4종 세트 형식을 지킨다"))
+                                "draft-format.md (c) 의 4종 세트 형식을 지킨다"))
         return findings, []
 
     coord_table = []
