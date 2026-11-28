@@ -77,6 +77,7 @@ ln -s "$(pwd)/commands/tvl.md" ~/.claude/commands/tvl.md
 |---|---|
 | [`SKILL.md`](SKILL.md) | 에이전트 동작 정본 — 게이트·직접 경로·경로 규약 |
 | [`references/harness.md`](references/harness.md) | 하네스 경로(소급·다건 등록에서만) — 역할 분리·디스패치·라운드·튜닝 |
+| [`references/draft-format.md`](references/draft-format.md) | 초안 규약 — 4종 세트·검증·스크럽 (직접 경로와 Generator 공통) |
 | [`references/execution-resume.md`](references/execution-resume.md) | 실행 중단 후 재개 — `PENDING` 잔존 대조 |
 | [`references/mcp-setup.md`](references/mcp-setup.md) | MCP 배선, `.tavlet.json` 스키마, 진단 분기 |
 | [`references/board-tool-contract.md`](references/board-tool-contract.md) | board 도구 16종 계약 · read-back 수단 · 댓글 공개 범위 |

@@ -1,7 +1,7 @@
 ---
 name: tavlet-tracker
 description: 임의의 Claude Code 세션에서 한 작업을 tavlet 피드백 보드에 MCP board 도구로 등록·추적한다 — 중복 탐색, post 등록, task 분해·상태 갱신, 증거 기반 세션 댓글, 상태 전이, 분류 제안, 릴리스 초안. 모든 쓰기는 정확한 인자 미리보기와 사용자 승인을 거친다. MCP 등록은 프로젝트 단위로 분리한다. 트리거 — "tavlet 등록", "보드에 올려", "보드에 기록", "작업 기록", "tvl", "타블렛 보드", "post 등록", "task 상태 갱신", "세션 결과 보드 반영", "릴리스 초안", "tavlet", "log work to tavlet", "track work on tavlet board".
-version: 1.4.2
+version: 1.4.3
 ---
 
 # tavlet-tracker
@@ -44,7 +44,7 @@ version: 1.4.2
 4. **【G3】 테넌트 확정.** `.tavlet.json` 로드(없으면 스키마대로 생성 제안 — gitignore 등재 확인 선행). `board_list_boards()` 반환에 대상 `boardId`가 **실재하는지** 대조하고 `baseUrl`·`boardVisibility`를 확정한다. **확정 전 쓰기 금지.**
 5. **세션 사실 수집.** **실제로 수행·관측된 것만** 모은다 — 변경 파일 경로(가능하면 `파일:라인`), `git log --oneline -n` / `git show --stat <hash>`로 확인한 커밋 해시, 실제 실행한 명령과 출력, 에러 원문. 확인하지 못한 것은 **"미검증"으로 분류**하고 삭제하지 않는다. **추정 금지.** 1차 스크럽(G7)을 여기서 수행한다.
 6. **【G4】 읽기 정찰.** `board_list_posts`를 **서로 다른 `q` 2회 이상** 호출하고 후보를 `board_get_post`로 본문 대조해 **신규/기존을 판정**한다. 반환의 `nextOffset` 이 null 이 아니면 아직 안 본 글이 있으므로 `offset` 으로 이어 읽거나 `q` 를 좁힌다 — 첫 쪽만 보고 "중복 없음"으로 판정하지 않는다. 필요하면 `board_get_taxonomy`(실제 카테고리·태그 id), `board_list_statuses`(실제 컬럼), `board_list_tasks`(현재 task 분포)를 조회한다. **이 정찰 없이 `board_create_post` 로 갈 수 없다.**
-7. **초안 직접 작성.** 5·6단계 결과로 `{RUN_DIR}/drafts_v1.md` 를 쓴다 — 형식은 `references/generator-prompt.md` 의 초안 규약(도구별 4종 세트: 대상 · 정확한 인자 JSON · 증거 출처 · 선행 조건)과 `references/board-tool-contract.md` 를 따른다. 세션 사실에 없는 명령·출력은 만들지 않는다(요약이면 "요약(원문 아님)" 표기). `python3 {SKILL_ROOT}/scripts/validate_drafts.py {RUN_DIR}/drafts_v1.md --board-visibility <boardVisibility, 없으면 UNKNOWN>` 으로 **ERROR 0** 을 확인하고, `references/rubric.md` 의 C1(증거 구체성)·C2(세션 사실성)를 스스로 점검한 뒤 **11단계로 간다.**
+7. **초안 직접 작성.** 5·6단계 결과로 `{RUN_DIR}/drafts_v1.md` 를 쓴다 — 형식·검증·스크럽은 `references/draft-format.md`(도구별 4종 세트: 대상 · 정확한 인자 JSON · 증거 출처 · 선행 조건)와 `references/board-tool-contract.md` 를 따른다. 세션 사실에 없는 명령·출력은 만들지 않는다(요약이면 "요약(원문 아님)" 표기). `python3 {SKILL_ROOT}/scripts/validate_drafts.py {RUN_DIR}/drafts_v1.md --board-visibility <boardVisibility, 없으면 UNKNOWN>` 으로 **ERROR 0** 을 확인하고, `references/rubric.md` 의 C1(증거 구체성)·C2(세션 사실성)를 스스로 점검한 뒤 **11단계로 간다.**
 8. ~ 10. **(하네스 경로만)** Planner → Generator → Evaluator 디스패치와 루프 제어. 상한 2 라운드, PASS 는 즉시 탈출. 절차는 `references/harness.md` 「하네스 단계」.
 11. **【G5·G6·G7】 승인 게이트 — 필수·대체 불가.** 초안(직접 경로면 `drafts_v1.md`, 하네스 경로면 PASS 또는 최선 라운드의 초안)을 제시하되 쓰기 **각각**에 대해 **전송될 정확한 인자 JSON + 대상 보드명/URL**을 보여준다(**요약본 금지**, 아래 표). `baseUrl`이 localhost가 아니면 **"프로덕션 대상"**, `boardVisibility`가 `PUBLIC`(또는 미상)이면 **"외부 독자가 읽는 공개 보드"** 경고를 함께 표시하고 별도 확인을 받는다. 그 보드의 `board_add_comment` 는 `"internal": true`(팀 전용)를 기본으로 싣는다 — 사용자가 공개 댓글을 원해 뺄 때만 **"외부 독자가 읽는 공개 댓글"** 을 표기한다(`references/board-tool-contract.md` §3-2). `board_create_release_draft` 항목에는 **"반환 id만 · 재조회 수단 없음"** 을 표기한다. 스크럽 결과를 보고한다. **사용자의 명시 승인 이전에는 어떤 쓰기 도구도 호출하지 않는다.** 수정 요청이나 승인 후 인자 변경이 생기면 다시 미리보기한다.
 12. **실행 → 사후 검증 → 보고.** 쓰기를 호출하는 유일한 주체는 **오케스트레이터(이 세션)** 이므로, 무엇이 실제로 실행됐는지 아는 주체도 여기뿐이다.
@@ -113,11 +113,11 @@ version: 1.4.2
 | 파일 | 언제 읽는가 |
 |---|---|
 | `references/board-tool-contract.md` | **항상.** 도구 16종의 정본 계약 + §0 오류 봉투 + §3-1 read-back 수단 + §3-2 댓글 공개 범위 |
-| `references/generator-prompt.md` | 7단계 — 초안 규약(직접 경로도 이 형식을 따른다) · 하네스 8단계 Generator 디스패치 |
+| `references/draft-format.md` | 7단계 — 초안 4종 세트 · 검증기 실행과 id 실재 대조 · 스크럽 판단 · 안티패턴 (하네스 Generator 도 따른다) |
 | `references/rubric.md` | 7단계 C1·C2 자기 점검 · 하네스 채점 |
 | `scripts/validate_drafts.py` | 7단계 초안 검증(하네스면 Generator 제출 전·Evaluator 프로브 1). 계약·길이·enum·누출·증거 좌표를 결정론적으로 판정한다. 읽기 전용 — `board_*` 호출도 네트워크도 없다 |
 | `references/execution-resume.md` | 12단계 **중단 후 재개 시 가장 먼저.** `PENDING` 잔존 대조 절차 |
 | `references/harness.md` | **하네스 경로를 켤 때만.** 역할 분리 · 디스패치 주입 블록 · 라운드 파일 · 파일 핸드오프 · 컨텍스트 리셋 · 이터레이션 · 모델 가이드 · Evaluator 튜닝 |
-| `references/planner-prompt.md` · `references/evaluator-prompt.md` · `references/evaluator-calibration.md` | 하네스 경로의 Planner(7단계)·Evaluator(9단계) 디스패치 시 |
+| `references/planner-prompt.md` · `references/generator-prompt.md` · `references/evaluator-prompt.md` · `references/evaluator-calibration.md` | 하네스 경로의 Planner(7단계)·Generator(8단계)·Evaluator(9단계) 디스패치 시 |
 | `references/mcp-setup.md` | G1 미연결 시 · 최초 설치·배포 시 |
 | `commands/tvl.md` | `/tvl` 슬래시 커맨드 정본 소스. **이 파일만으로는 아무 효과가 없다** — `~/.claude/commands/tvl.md` 심링크(`references/mcp-setup.md` §6)를 만들어야 `/tvl`이 존재한다. 심링크 없이도 트리거 문구로 스킬은 활성화된다 |
