@@ -61,6 +61,8 @@ ln -s "$(pwd)/commands/tvl.md" ~/.claude/commands/tvl.md
 
 ### 3. 확인
 
+macOS 라면 PAT 를 손으로 다루지 않는 자동 방식([`references/mcp-setup.md`](references/mcp-setup.md) §2 0안, `scripts/tavlet_pat.py`)을 먼저 본다.
+
 세션을 재시작하고 `board_list_boards` 도구가 존재하는지, 반환 목록에 대상 boardId 가 있는지 확인한다. 자세한 스모크 테스트와 진단 분기는 [`references/mcp-setup.md`](references/mcp-setup.md) §4–5.
 
 ## 사용
@@ -83,6 +85,7 @@ ln -s "$(pwd)/commands/tvl.md" ~/.claude/commands/tvl.md
 | [`references/board-tool-contract.md`](references/board-tool-contract.md) | board 도구 16종 계약 · read-back 수단 · 댓글 공개 범위 |
 | [`references/rubric.md`](references/rubric.md) | Evaluator 채점 루브릭 |
 | [`scripts/validate_drafts.py`](scripts/validate_drafts.py) | 초안 결정론 검증기 (읽기 전용) |
+| [`scripts/tavlet_pat.py`](scripts/tavlet_pat.py) | PAT 자동 발급·교체와 MCP 등록(macOS 키체인 + headersHelper + launchd) — mcp-setup.md §2 0안 |
 
 `SKILL.md` 가 에이전트 동작의 단일 정본이다. 이 README는 사람이 읽는 문서이며 런타임에 필요하지 않다.
 
