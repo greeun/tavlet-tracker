@@ -1,12 +1,12 @@
 ---
 name: tavlet-tracker
 description: 임의의 Claude Code 세션에서 한 작업을 tavlet 피드백 보드에 MCP board 도구로 등록·추적한다 — 중복 탐색, post 등록, task 분해·상태 갱신, 증거 기반 세션 댓글, 상태 전이, 분류 제안, 릴리스 초안. 모든 쓰기는 정확한 인자 미리보기와 사용자 승인을 거친다. MCP 등록은 프로젝트 단위로 분리한다. 트리거 — "tavlet 등록", "보드에 올려", "보드에 기록", "작업 기록", "tvl", "타블렛 보드", "post 등록", "task 상태 갱신", "세션 결과 보드 반영", "릴리스 초안", "tavlet", "log work to tavlet", "track work on tavlet board".
-version: 1.4.3
+version: 1.5.0
 ---
 
 # tavlet-tracker
 
-이 세션에서 **실제로 수행한 개발 작업**을 tavlet 피드백 보드에 등록·추적한다. 접근 경로는 MCP 서버의 `board_*` 도구뿐이며, 그중 이 스킬이 쓰는 **16종**(읽기 9 · 쓰기 7)은 `references/board-tool-contract.md` 가 정한다(경로는 원격 `https://tavlet.io/api/mcp`, 등록은 `references/mcp-setup.md`). REST를 직접 호출하거나 **보드에 접근하는** 별도 스크립트를 만들지 않는다 — 그것은 승인 게이트를 우회하는 두 번째 쓰기 경로다. 예외는 둘이다. `scripts/validate_drafts.py` 는 네트워크도 `board_*` 호출도 없이 초안 텍스트만 읽는다. `scripts/tavlet_pat.py` 는 인증 설치 도구로, 부작용이 **계정의 API 토큰(발급·폐기)과 이 장비의 MCP 설정**에 그치고 보드에는 연결 시험용 읽기(`board_list_boards`) 하나만 한다(`references/mcp-setup.md` §2 0안). 기준은 "스크립트인가"가 아니라 **"부작용을 낼 수 있는가"** 다.
+이 세션에서 **실제로 수행한 개발 작업**을 tavlet 피드백 보드에 등록·추적한다. 접근 경로는 MCP 서버의 `board_*` 도구뿐이며, 그중 이 스킬이 쓰는 **16종**(읽기 9 · 쓰기 7)은 `references/board-tool-contract.md` 가 정한다(경로는 원격 `https://tavlet.io/api/mcp`, 등록은 `references/mcp-setup.md`). REST를 직접 호출하거나 **보드에 접근하는** 별도 스크립트를 만들지 않는다 — 그것은 승인 게이트를 우회하는 두 번째 쓰기 경로다. 예외는 둘이다. `scripts/validate_drafts.py` 는 네트워크도 `board_*` 호출도 없이 초안 텍스트만 읽는다. `scripts/tavlet_pat.py`(`tavlet-setup` 스킬이 부른다)는 인증 설치 도구로, 부작용이 **계정의 API 토큰(발급·폐기)과 이 장비의 MCP 설정·일정, 프로젝트의 `.tavlet.json`**에 그치고 보드에는 연결 시험용 읽기(`board_list_boards`) 하나만 한다(`references/mcp-setup.md` §2 0안). 기준은 "스크립트인가"가 아니라 **"부작용을 낼 수 있는가"** 다.
 
 모든 쓰기는 프로덕션 `tavlet.io`에 대한 **되돌리기 어려운 부작용**이고, 대상 보드 중 일부는 **외부 독자가 읽는 공개 면**이다. 이 스킬은 "더 나은 글"이 아니라 **"등록해도 되는 글"** 을 만든다.
 
@@ -39,7 +39,7 @@ version: 1.4.3
 **기본 경로 = 직접 경로(하네스 없음).** 오케스트레이터가 7단계에서 초안을 직접 쓰고 `validate_drafts.py` 로 ERROR 0 을 만든 뒤 곧바로 11단계 승인 미리보기로 간다. **Planner·Generator·Evaluator 하네스(8~10단계)는 두 경우에만 켠다** — (a) post URL 만 받아 **다른 세션의 작업을 소급 등록**하는 등 오케스트레이터에게 원천 사실이 없을 때, (b) post 여러 건을 한 번에 등록할 때. 켤 때는 `references/harness.md` 를 읽고 따른다. 근거: 2026-09-06 실측에서 세 역할은 넘겨받은 사실을 재확인해 옮겨 적는 일이 주 업무였고, 사실 1건 변경이 세 곳 동기화 비용을 만들었다. 안전은 게이트 G1·G3·G4·G5·G6·G7 이 담당하며 라운드는 안전 장치가 아니다.
 
 1. **진입.** `/tvl <요청>` 또는 트리거 문구. "이 작업", "방금 그거" 류면 직전 대화 맥락을 재료로 삼는다. post URL이 오면 **마지막 세그먼트가 postId**다 (`/o/{org}/{ws}/{proj}/{boardId}/post/{postId}`). 여기서 **`SKILL_ROOT`·`RUN_DIR`을 먼저 확정한다.** `/tvl` 커맨드는 `commands/tvl.md`를 `~/.claude/commands/tvl.md` 로 심링크했을 때만 존재한다. 없으면 트리거 문구로 진입하고, 설치는 `references/mcp-setup.md` §6으로 안내한다.
-2. **【G1】 MCP 연결.** `board_*` 도구가 세션에 없으면 `references/mcp-setup.md` 안내로 분기하고 **여기서 멈춘다 — 쓰기 경로에 진입하지 않는다.** 있으면 `board_list_boards()` 스모크 테스트로 토큰·연결을 실증한다.
+2. **【G1】 MCP 연결.** `board_*` 도구가 세션에 없으면 `references/mcp-setup.md` 안내로 분기하고 **여기서 멈춘다 — 쓰기 경로에 진입하지 않는다.** 이 프로젝트가 아직 셋업되지 않았으면 **`/tvl-setup <보드 URL>`(`tavlet-setup` 스킬)** 을, 연결 오류가 401·`INVALID_API_TOKEN`·`AUTH_HEADER_REJECTED` 면 **`/tvl-setup 재발급`** 을 안내한다 — 토큰을 만들고 지우는 일이므로 이 스킬이 대신 실행하지 않는다. 있으면 `board_list_boards()` 스모크 테스트로 토큰·연결을 실증한다.
 3. **(결번 — G2 폐기.)** 수행하지 않는다.
 4. **【G3】 테넌트 확정.** `.tavlet.json` 로드(없으면 스키마대로 생성 제안 — gitignore 등재 확인 선행). `board_list_boards()` 반환에 대상 `boardId`가 **실재하는지** 대조하고 `baseUrl`·`boardVisibility`를 확정한다. **확정 전 쓰기 금지.**
 5. **세션 사실 수집.** **실제로 수행·관측된 것만** 모은다 — 변경 파일 경로(가능하면 `파일:라인`), `git log --oneline -n` / `git show --stat <hash>`로 확인한 커밋 해시, 실제 실행한 명령과 출력, 에러 원문. 확인하지 못한 것은 **"미검증"으로 분류**하고 삭제하지 않는다. **추정 금지.** 1차 스크럽(G7)을 여기서 수행한다.
