@@ -30,7 +30,41 @@ PAT 접두사 `tvl_`(신규) · `hhb_`(레거시, 검증 수용 전용). **두 �
 
 ## 2. 등록 방식
 
-### A안 — `claude mcp add` (권장)
+### 0안 — 자동 발급·교체 (`scripts/tavlet_pat.py`, macOS · 권장)
+
+PAT 를 손으로 발급해 붙여 넣지 않는다. 토큰은 **키체인에만** 두고, MCP 는 정적 헤더 대신 `headersHelper` 로 등록해
+연결할 때마다 키체인에서 읽게 한다. 그래서 토큰을 바꿔도 **재등록·세션 재시작이 필요 없다**(Claude Code 는 401·403 을 받으면 헬퍼를 다시 돌려 재연결한다).
+
+tavlet 에는 MCP 용 OAuth 가 없고(`/.well-known/oauth-*` 없음), PAT 발급 API(`POST /api/console/api-tokens`)는
+**쿠키 로그인 세션만** 받는다 — PAT 로 PAT 를 만들 수 없다. 그래서 스크립트가 이메일·비밀번호로 로그인해 발급한다.
+
+| 키체인 (서비스 / 계정) | 내용 | 넣는 쪽 |
+|---|---|---|
+| `tavlet-login` / `<이메일>` | tavlet 로그인 비밀번호 | **사람이 한 번** — 아래 1 |
+| `tavlet-pat` / `<org>` | 현재 PAT | `rotate` |
+
+```bash
+T=~/.claude/skills/tavlet-tracker/scripts/tavlet_pat.py
+# 1. 장비마다 한 번 — 비밀번호를 묻는 대화형 입력이다(값이 셸 히스토리에 남지 않는다). 별도 터미널에서 실행한다
+security add-generic-password -U -s tavlet-login -a <이메일> -w
+# 2. 발급 — 보드 하나에 READ·WRITE, 90일 만료. 이름은 claude-mcp-<org>-<ComputerName>
+python3 $T rotate --org <org> --board <boardId> --email <이메일>
+# 3. 등록 — 대상 저장소 루트에서(local 스코프). 기존 tavlet 등록을 지우고 headersHelper 로 다시 단다
+python3 $T register --org <org>
+# 4. 매달 1일 10시에 자동 교체(launchd). 끄려면 --remove
+python3 $T schedule --org <org> --board <boardId> --email <이메일>
+python3 $T check --org <org> --board <boardId>   # 언제든 연결 시험
+```
+
+- `rotate` 순서: 로그인 → 발급 → 키체인 저장 → MCP `board_list_boards` 로 대상 보드가 보이는지 시험 →
+  **통과한 뒤에만** 같은 이름의 옛 토큰을 폐기한다. 시험이 실패하면 키체인을 옛 값으로 되돌리고 새 토큰을 폐기한다.
+- **장비마다 따로 발급한다**(이름에 ComputerName). 한 장비의 토큰을 폐기해도 다른 장비는 그대로 쓴다.
+- 로그인 실패는 다시 시도하지 않는다 — tavlet 은 연속 실패를 잠근다(`login-lockout`).
+- 감수할 것: 계정 비밀번호가 키체인에 있다(PAT 보다 넓은 권한). OAuth 로만 가입한 계정은 비밀번호가 없어 `rotate` 가 「로그인 실패」로 멈춘다 —
+  그때는 콘솔에서 발급한 PAT 를 `security add-generic-password -U -s tavlet-pat -a <org> -w` 로 넣고 3·`check` 만 쓴다.
+- 이 스크립트가 내는 부작용은 **계정의 API 토큰과 이 장비의 MCP 설정**뿐이다. 보드에는 읽기(`board_list_boards`)만 한다.
+
+### A안 — `claude mcp add` (정적 헤더)
 
 ```bash
 claude mcp add --transport http --scope local \
@@ -149,14 +183,14 @@ git check-ignore -v .tavlet.json   # 매칭 줄이 나와야 생성한다
 | `board_*` 도구가 세션에 아예 없다 | 등록이 안 됐거나 세션 재시작 전 | `claude mcp list` 로 등록 확인 → 세션 재시작. `.mcp.json` JSON 문법 오류도 흔한 원인이다 |
 | 401 `{"success":false,"error":{"code":40101,…}}` | Authorization 헤더가 전달되지 않았다 | B안의 `${VAR}` 치환이 동작하지 않는 경우가 대부분 — A안으로 전환 |
 | 401 `{"ok":false,"code":"AGENT_TOKEN_REQUIRED"}` | 인증은 됐지만 PAT 가 아니다(쿠키 세션) | MCP 는 에이전트 토큰 전용 표면이다. `tvl_` 접두사 PAT 를 헤더로 넘긴다 |
-| 도구 결과가 `INVALID_API_TOKEN` | PAT 가 무효(폐기·오타) | 콘솔에서 재발급 |
+| 도구 결과가 `INVALID_API_TOKEN` · 연결 단계 `AUTH_HEADER_REJECTED` | PAT 가 무효(폐기·만료·오타) | 0안이면 `tavlet_pat.py rotate`, 아니면 콘솔에서 재발급. 정적 `headers` 가 있으면 Claude Code 의 OAuth 폴백도 꺼지지만 tavlet 은 OAuth 가 없어 영향 없다 |
 | 도구 결과가 403 `TOKEN_SCOPE_DENIED` | 그 대상이 토큰 스코프 밖 | 스코프에 대상 보드 grant 추가. 조회 도구는 READ, 쓰기 도구는 WRITE 를 요구한다 |
 | 목록이 **빈 배열** | 이 토큰이 쓸 수 있는 보드가 하나도 없다 | 토큰 스코프에 WRITE grant를 추가한다. **쓰기 경로로 진행하지 않는다** |
 | 목록에 대상 boardId가 **없다** | 그 토큰은 이 보드에 쓸 권한이 없다 (다른 org PAT일 가능성) | 목록에 있는 보드 중에서 고르거나, 올바른 org PAT로 **MCP를 재등록**한다. **여기서 멈춘다** — 이 상태로 진행하면 테넌트 오등록이다 |
 | 연결은 되는데 대상이 localhost | C안(로컬 dev 서버)으로 등록돼 있다 | 의도한 것이면 그대로. 프로덕션이 목적이면 A안으로 재등록한다 |
 | `GET`/`DELETE` 가 405 `METHOD_NOT_ALLOWED` | 원격 엔드포인트는 stateless — 세션 기반 표면(대기 스트림·세션 종료)을 지원하지 않는다 | 정상 동작이다. 도구 호출은 전부 `POST` 로 이뤄진다 |
 
-**어떤 경우에도 REST를 직접 호출하거나 우회 스크립트를 만들지 않는다.** 그것은 승인 게이트를 우회하는 두 번째 쓰기 경로다.
+**어떤 경우에도 REST를 직접 호출하거나 우회 스크립트를 만들지 않는다.** 그것은 승인 게이트를 우회하는 두 번째 쓰기 경로다. 0안의 `tavlet_pat.py` 는 보드에 쓰지 않는 설치 도구라 예외다(SKILL.md).
 
 ---
 

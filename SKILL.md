@@ -6,7 +6,7 @@ version: 1.4.3
 
 # tavlet-tracker
 
-이 세션에서 **실제로 수행한 개발 작업**을 tavlet 피드백 보드에 등록·추적한다. 접근 경로는 MCP 서버의 `board_*` 도구뿐이며, 그중 이 스킬이 쓰는 **16종**(읽기 9 · 쓰기 7)은 `references/board-tool-contract.md` 가 정한다(경로는 원격 `https://tavlet.io/api/mcp`, 등록은 `references/mcp-setup.md`). REST를 직접 호출하거나 **보드에 접근하는** 별도 스크립트를 만들지 않는다 — 그것은 승인 게이트를 우회하는 두 번째 쓰기 경로다. 예외는 `scripts/validate_drafts.py` 하나다. 네트워크도 `board_*` 호출도 없이 초안 텍스트만 읽는다. 기준은 "스크립트인가"가 아니라 **"부작용을 낼 수 있는가"** 다.
+이 세션에서 **실제로 수행한 개발 작업**을 tavlet 피드백 보드에 등록·추적한다. 접근 경로는 MCP 서버의 `board_*` 도구뿐이며, 그중 이 스킬이 쓰는 **16종**(읽기 9 · 쓰기 7)은 `references/board-tool-contract.md` 가 정한다(경로는 원격 `https://tavlet.io/api/mcp`, 등록은 `references/mcp-setup.md`). REST를 직접 호출하거나 **보드에 접근하는** 별도 스크립트를 만들지 않는다 — 그것은 승인 게이트를 우회하는 두 번째 쓰기 경로다. 예외는 둘이다. `scripts/validate_drafts.py` 는 네트워크도 `board_*` 호출도 없이 초안 텍스트만 읽는다. `scripts/tavlet_pat.py` 는 인증 설치 도구로, 부작용이 **계정의 API 토큰(발급·폐기)과 이 장비의 MCP 설정**에 그치고 보드에는 연결 시험용 읽기(`board_list_boards`) 하나만 한다(`references/mcp-setup.md` §2 0안). 기준은 "스크립트인가"가 아니라 **"부작용을 낼 수 있는가"** 다.
 
 모든 쓰기는 프로덕션 `tavlet.io`에 대한 **되돌리기 어려운 부작용**이고, 대상 보드 중 일부는 **외부 독자가 읽는 공개 면**이다. 이 스킬은 "더 나은 글"이 아니라 **"등록해도 되는 글"** 을 만든다.
 
