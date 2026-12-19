@@ -9,7 +9,7 @@
 - 검증 스키마: `src/lib/validation/posts.ts` · `post-tasks.ts` · `releases.ts` · `primitives.ts`
 - 보드 목록 DTO: `src/lib/services/agent-boards.ts`
 
-> 서버는 도구 **33종**을 노출한다(tavlet `f2ac4eac`, 2026-11-24). 이 스킬은 그중 아래 **16종**만 쓴다 — 개인 task·공유 작업·로드맵·서베이·글 수정/삭제·내 작업함 도구는 이 스킬의 라이프사이클 밖이므로 호출하지 않는다. 숫자가 다시 바뀌면 **스냅샷 파일을 따른다.**
+> 서버는 도구 **34종**을 노출한다(tavlet `7cffb817`, 2026-12-16). 이 스킬은 그중 아래 **16종**만 쓴다 — 개인 task·공유 작업·로드맵·서베이·지출·글 수정/삭제·내 작업함·`board_update_task` 도구는 이 스킬의 라이프사이클 밖이므로 호출하지 않는다. 숫자가 다시 바뀌면 **스냅샷 파일을 따른다.**
 
 ---
 
@@ -108,7 +108,7 @@ DB 상 보드는 `kind`(`BoardKind` = `FEATURE`·`BUG`·`FEEDBACK`)와 `visibili
 | 6 | `board_list_tasks` | R | **SF/SG task 현황** | `{ postId }` | post가 없거나 스코프 밖이면 원문 표면화 후 중단 | — |
 | 7 | `board_list_release_candidates` | R | **SK 릴리스 초안 후보** | `{ projectId }` ← `board_list_boards`의 `projectId`. **project slug 금지** | 프로젝트 내 DONE·릴리스 미할당 post 목록 반환. slug를 넘기면 결과 없음/오류 | — |
 | 8 | **`board_create_post`** | **W** | **SE post 등록** | `{ boardId, title, body, categoryIds?, tagNames? }`. **`boardId` 필수** — 서버가 기본 보드를 고르는 경로는 없다. **`categoryIds`는 id 배열, `tagNames`는 이름 배열 — 비대칭** | `boardId` 누락 → 스키마 오류. 길이 초과 → 검증 오류 | **가능** — `board_get_post({postId})` 로 `title`·`body`·`categoryIds`·`tags` 대조 |
-| 9 | **`board_create_tasks`** | **W** | **SF task 분해** | `{ postId, items: [{ title, detail?, assigneeId?, dueAt? }] }` (일괄). `items` **1–50개**. 이 스킬은 `title`·`detail` 만 쓴다 | 빈 `items` 등록 금지(빈 등록은 절차상 중단). 51개 이상 → 검증 오류 | **가능** — `board_list_tasks({postId})` 로 등록된 항목 대조 |
+| 9 | **`board_create_tasks`** | **W** | **SF task 분해** | `{ postId, items: [{ title, detail?, assigneeId?, dueAt?, priority? }] }` (일괄). `items` **1–50개**. 이 스킬은 `title`·`detail` 만 쓴다 | 빈 `items` 등록 금지(빈 등록은 절차상 중단). 51개 이상 → 검증 오류 | **가능** — `board_list_tasks({postId})` 로 등록된 항목 대조 |
 | 10 | **`board_update_task_status`** | **W** | **SG 진행 갱신** | `{ postId, taskId, status }`, status ∈ **`TODO`·`DOING`·`DONE`·`DROPPED`** | **post 상태 enum과 다른 집합이다 — 혼동 금지.** `taskId` 가 `postId` 글의 작업이 아니면 404 `POST_TASK_NOT_FOUND`. 세션에서 다루지 않은 task는 전이하지 않는다 | **가능** — `board_list_tasks({postId})` 로 해당 task 의 status 대조 |
 | 11 | **`board_add_comment`** | **W** | **SH 세션 다이제스트** | `{ postId, body, internal?, parentId? }` — body **1–5000자**. `internal: true` = 팀 전용 댓글, 생략 = **공개 댓글**. `parentId` = 답글(1단계) | `internal: true` 는 DEVELOPER↑만 — 아니면 403 `COMMENT_INTERNAL_STAFF_ONLY`. 병합된 글 → 400 `POST_MERGED`. **공개 범위 규칙은 §3-2.** 스크럽(G7)은 `internal` 과 무관하게 필수 | **가능** — `board_list_comments({postId})` 로 본문·`internal` 대조 |
 | 12 | **`board_set_status`** | **W** | **SI 상태 전이** | `{ postId, status? , columnId? }`, status ∈ **`OPEN`·`UNDER_REVIEW`·`PLANNED`·`IN_PROGRESS`·`DONE`·`DECLINED`** | **둘 다 없음 → throw `status 또는 columnId 중 하나는 필수입니다.` 둘 다 지정 → throw `status·columnId 는 동시에 지정할 수 없습니다.`** (근거: `board-tools.ts` 의 `board_set_status` 핸들러) | **가능** — `board_get_post({postId})` 의 `status`(=`boardStatus.kind`) · `boardStatus.id`(=`columnId`) 대조 (근거: `posts.ts:335,349`) |
